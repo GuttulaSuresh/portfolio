@@ -105,8 +105,10 @@ h1 { font-size: clamp(2.4rem, 7vw, 5rem); line-height: 1; margin: 0; font-weight
 @media (max-width: 719px) { .beam-hud { top: 3.6rem; right: 1rem; left: 1rem; justify-content: center; font-size: .72rem; } }
 .arrival { cursor: crosshair; }
 .arrival a, .arrival button { cursor: pointer; }
-/* Fade the scan behind the text so the name and tagline stay readable */
-.arrival-host::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+/* Fade the scan behind the text so the name and tagline stay readable.
+   will-change gives the fade its own GPU layer. Without it the browser repainted this full-screen gradient on
+   every frame of the scan below: 18-24 fps under the mouse on Intel graphics, 60 fps with it (measured 2026-11-28). */
+.arrival-host::after { content: ""; position: absolute; inset: 0; pointer-events: none; will-change: transform;
   background: linear-gradient(to top, var(--ink) 30%, color-mix(in srgb, var(--ink) 70%, transparent) 55%, transparent 80%); }
 @media (min-width: 720px) {
   .arrival-host::after { background:
