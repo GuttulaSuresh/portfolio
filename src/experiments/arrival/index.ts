@@ -5,6 +5,7 @@ import { createPointsView, type PointsView } from "../../lib/three-points";
 import { columnOrderIndex, reorder3, runReveal } from "./reveal";
 import { arrivalColors } from "./colors";
 import { idleAim, mixColors, rate, updateGlow } from "./beam";
+import { onScreen } from "../../lib/gl";
 
 let view: PointsView | undefined;
 let root: HTMLElement | undefined;
@@ -103,9 +104,14 @@ const exp: Experiment = {
     ro.observe(canvas);
     // Start steering once the opening sweep has painted the whole street.
     reveal.then(() => { if (stopped) return; project(); ready = true; });
-    raf = requestAnimationFrame(frame);
+    // The steering loop sleeps once the hero scrolls off screen.
+    const stopWatch = onScreen(canvas, (vis) => {
+      if (vis && !raf) { last = 0; raf = requestAnimationFrame(frame); }
+      else if (!vis && raf) { cancelAnimationFrame(raf); raf = 0; }
+    });
 
     cleanup = () => {
+      stopWatch();
       cancelAnimationFrame(raf);
       ro.disconnect();
       host.removeEventListener("pointermove", onPointer);

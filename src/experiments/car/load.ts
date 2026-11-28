@@ -50,7 +50,7 @@ export async function loadCar(url: string): Promise<LoadedCar> {
 /** A small lidar pod with a glowing lens, placed at the mount. */
 export function lidarPod(mount: [number, number, number]): THREE.Group {
   const g = new THREE.Group();
-  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.06, 0.4, 6, 16), new THREE.MeshPhysicalMaterial({ color: 0x0d0f12, roughness: 0.25, clearcoat: 1 }));
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.06, 0.4, 6, 16), new THREE.MeshStandardMaterial({ color: 0x0d0f12, roughness: 0.2, metalness: 0.3 }) /* standard, not physical: one less slow shader */);
   const lens = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.34, 0.04), new THREE.MeshBasicMaterial({ color: 0xff6a3d }));
   lens.position.x = 0.06;
   g.add(body, lens);

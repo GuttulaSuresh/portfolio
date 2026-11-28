@@ -3,6 +3,7 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import type { Experiment } from "../contract";
 import { branchColors, layout, step, syntheticTree, type Layout, fitRadius, labelTargets, nodeRadius, placeLabelBoxes, systemPanel, humanSize } from "./data";
 import { scrollFriendly } from "../../lib/scroll-friendly";
+import { tuneRenderer } from "../../lib/gl";
 
 let root: HTMLElement | undefined;
 let cleanup: (() => void) | undefined;
@@ -40,6 +41,7 @@ const exp: Experiment = {
 
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: opts.quality === "high", alpha: true });
     renderer.setPixelRatio(Math.min(devicePixelRatio, opts.quality === "high" ? 2 : 1));
+    tuneRenderer(renderer);
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(45, 1, 1, 5000);
     camera.position.set(0, 120, 620);

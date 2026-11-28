@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import type { Experiment } from "../contract";
 import { scrollFriendly } from "../../lib/scroll-friendly";
+import { tuneRenderer, onScreen } from "../../lib/gl";
 import { scanFan } from "./model";
 import { contactShadow, beam } from "./build";
 import { loadCar, lidarPod } from "./load";
@@ -19,6 +20,7 @@ const exp: Experiment = {
     renderer.setPixelRatio(Math.min(devicePixelRatio, opts.quality === "high" ? 2 : 1));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.05;
+    tuneRenderer(renderer);
     const scene = new THREE.Scene();
     const pmrem = new THREE.PMREMGenerator(renderer);
     scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; // studio reflections, no image files
@@ -42,6 +44,10 @@ const exp: Experiment = {
     fanGeo.setAttribute("position", new THREE.BufferAttribute(scanFan(0, opts.quality === "high" ? 1800 : 900, mount), 3));
     const fan = new THREE.Points(fanGeo, new THREE.PointsMaterial({ color: 0xff7a4d, size: 0.06, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
     scene.add(fan);
+    // Compile every shader in the background (parallel compile where the GPU supports it) before the first frame,
+    // so the page keeps scrolling while the car gets ready instead of freezing on the first render.
+    await renderer.compileAsync(scene, camera);
+    if (!el.isConnected) { pmrem.dispose(); renderer.dispose(); return; }
 
     const controls = new OrbitControls(camera, canvas);
     controls.target.set(0.6, 0, 0.85);
@@ -73,12 +79,17 @@ const exp: Experiment = {
       renderer.render(scene, camera);
       raf = requestAnimationFrame(frame);
     };
+    let stopWatch = () => {};
     if (opts.reducedMotion) { controls.addEventListener("change", () => renderer.render(scene, camera)); renderer.render(scene, camera); }
-    else raf = requestAnimationFrame(frame);
-    const onLost = (e: Event) => { e.preventDefault(); cancelAnimationFrame(raf); opts.onFail?.(); };
+    else stopWatch = onScreen(canvas, (vis) => { // the scan keeps sweeping on screen and sleeps off it
+      if (vis && !raf) raf = requestAnimationFrame(frame);
+      else if (!vis && raf) { cancelAnimationFrame(raf); raf = 0; }
+    });
+    const onLost = (e: Event) => { e.preventDefault(); stopWatch(); cancelAnimationFrame(raf); raf = 0; opts.onFail?.(); };
     canvas.addEventListener("webglcontextlost", onLost);
 
     dispose = () => {
+      stopWatch();
       cancelAnimationFrame(raf);
       canvas.removeEventListener("webglcontextlost", onLost);
       unscroll(); ro.disconnect(); controls.dispose();

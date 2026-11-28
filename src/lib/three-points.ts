@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { scrollFriendly } from "./scroll-friendly";
+import { tuneRenderer, onScreen } from "./gl";
 
 export interface PointsView {
   show(cloud: Float32Array, colors: Float32Array, boxes?: { lo: number[]; hi: number[] }[]): void;
@@ -26,8 +27,11 @@ export interface ViewOpts {
 
 export function createPointsView(canvas: HTMLCanvasElement, opts: ViewOpts): PointsView {
   const interactive = opts.interactive ?? true;
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: opts.quality === "high", alpha: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, opts.quality === "high" ? 2 : 1));
+  // Points are square sprites, so antialiasing buys almost nothing and costs the GPU a lot on a full-screen canvas.
+  // The 1.5 cap keeps Retina screens sharp at about half the pixels of 2x.
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, opts.quality === "high" ? 1.5 : 1));
+  tuneRenderer(renderer);
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 400);
   camera.up.set(0, 0, 1);
@@ -65,7 +69,12 @@ export function createPointsView(canvas: HTMLCanvasElement, opts: ViewOpts): Poi
   // Stop auto-orbit once someone grabs the scene.
   controls.addEventListener("start", () => { controls.autoRotate = false; });
   // Only views that spin or ease need a frame loop; the rest render when something changes.
-  if (spin) raf = requestAnimationFrame(loop);
+  // The loop sleeps while the canvas is off screen.
+  let stopWatch = () => {};
+  if (spin) stopWatch = onScreen(canvas, (vis) => {
+    if (vis && !raf) raf = requestAnimationFrame(loop);
+    else if (!vis && raf) { cancelAnimationFrame(raf); raf = 0; }
+  });
   else controls.addEventListener("change", draw);
   resize();
   const onLost = (e: Event) => { e.preventDefault(); cancelAnimationFrame(raf); raf = 0; opts.onLost?.(); };
@@ -92,6 +101,7 @@ export function createPointsView(canvas: HTMLCanvasElement, opts: ViewOpts): Poi
     },
     three: { scene, camera, draw, colors: () => geo.getAttribute("color") as THREE.BufferAttribute | undefined },
     dispose() {
+      stopWatch();
       cancelAnimationFrame(raf);
       canvas.removeEventListener("webglcontextlost", onLost);
       unscroll();
