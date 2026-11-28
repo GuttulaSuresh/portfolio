@@ -1,0 +1,40 @@
+@font-face { font-family: "Inter"; src: url("/fonts/inter-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Inter"; src: url("/fonts/inter-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url("/fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+
+/* Light page by default (principal feedback 2026-11-27: the black page made it hard to focus).
+   Token names are roles: --ink is the background, --paper the text. */
+:root {
+  --ink: #f7f5f0;      /* page background, warm off-white */
+  --ink-2: #ffffff;    /* raised surface: cards, controls */
+  --paper: #1b1e23;    /* body text */
+  --muted: #5a616b;    /* secondary text */
+  --signal: #c2410c;   /* the one accent, deepened for light backgrounds */
+  --rule: #e2ded5;     /* hairlines */
+  --shadow: 0 1px 2px rgb(27 30 35 / .06), 0 8px 24px rgb(27 30 35 / .06);
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  color-scheme: light;
+}
+
+/* Optional dark theme from the toggle */
+:root[data-theme="dark"] {
+  --ink: #111418;
+  --ink-2: #1a1f25;
+  --paper: #e8e6e1;
+  --muted: #9aa1a9;
+  --signal: #ff7a4d;
+  --rule: #2a3037;
+  --shadow: none;
+  color-scheme: dark;
+}
+
+/* Instrument panels: the sweep, 3D views, graph and toys always sit on dark, where points read best */
+.panel {
+  --ink: #0b0d10;
+  --ink-2: #14181d;
+  --paper: #e8e6e1;
+  --muted: #8d939b;
+  --signal: #ff6a3d;
+  --rule: #262b31;
+}
