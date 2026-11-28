@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import type { Experiment } from "../contract";
+import type { Experiment, MountOptions } from "../contract";
 import { scrollFriendly } from "../../lib/scroll-friendly";
 import { tuneRenderer, onScreen } from "../../lib/gl";
 import { scanFan } from "./model";
@@ -11,10 +11,29 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 let dispose: (() => void) | undefined;
 let root: HTMLElement | undefined;
 
+const STILL = `${import.meta.env?.BASE_URL ?? "/"}img/car-still.webp`;
+
+/** Phones get a still picture and a button; the 3D scene and its 1.9 MB model load only when tapped. */
+const tapToLoad = () => (window.innerWidth || 1024) < 720;
+
 const exp: Experiment = {
-  async mount(el, opts) {
+  mount(el, opts) {
     root = el;
-    el.innerHTML = `<div class="car"><div class="pts-stage car-stage panel"><canvas class="pts-canvas" aria-label="A rotatable 3D car with a lidar on the roof. Drag to turn it."></canvas></div></div>`;
+    if (!tapToLoad()) return start(el, opts);
+    // Return at once so the loader isn't left waiting on a tap that may never come.
+    el.innerHTML = `<div class="car"><div class="pts-stage car-stage car-poster panel" style="background-image:url('${STILL}')">
+      <button type="button" class="car-load mono">Tap to load the 3D car <span>(1.9 MB)</span></button></div></div>`;
+    el.querySelector<HTMLButtonElement>(".car-load")!.addEventListener("click", () => {
+      start(el, opts).catch(() => opts.onFail?.());
+    }, { once: true });
+  },
+  unmount() { dispose?.(); if (root) root.innerHTML = ""; dispose = root = undefined; },
+};
+export default exp;
+
+async function start(el: HTMLElement, opts: MountOptions): Promise<void> {
+  {
+    el.innerHTML =`<div class="car"><div class="pts-stage car-stage panel"><canvas class="pts-canvas" aria-label="A rotatable 3D car with a lidar on the roof. Drag to turn it."></canvas></div></div>`;
     const canvas = el.querySelector("canvas")!;
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: opts.quality === "high", alpha: true });
     renderer.setPixelRatio(Math.min(devicePixelRatio, opts.quality === "high" ? 2 : 1));
@@ -97,7 +116,5 @@ const exp: Experiment = {
       pmrem.dispose();
       renderer.dispose();
     };
-  },
-  unmount() { dispose?.(); if (root) root.innerHTML = ""; dispose = root = undefined; },
-};
-export default exp;
+  }
+}

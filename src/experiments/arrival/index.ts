@@ -77,6 +77,8 @@ const exp: Experiment = {
     host.addEventListener("pointerleave", onLeave);
 
     let raf = 0, last = 0, pps = 0, hudAt = 0, ready = false;
+    // Touch screens have no hover pointer, and a drag scrolls the page, so a tap is how you aim.
+    const touch = !!window.matchMedia?.("(hover: none)").matches;
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
       if (!ready) return;
@@ -97,7 +99,7 @@ const exp: Experiment = {
       pps = rate(pps, lit, dt);
       if (now - hudAt > 250) {
         hudAt = now;
-        hudText.textContent = `${steering ? "you're steering the laser" : "move your pointer to steer the laser"} · ${fmt(pps)} pts/s`;
+        hudText.textContent = `${steering ? "you're steering the laser" : touch ? "tap to aim the laser" : "move your pointer to steer the laser"} · ${fmt(pps)} pts/s`;
       }
     };
     const ro = new ResizeObserver(() => { if (ready) project(); });

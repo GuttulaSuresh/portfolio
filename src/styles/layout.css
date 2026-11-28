@@ -240,7 +240,14 @@ body { background: var(--ink); }
 .gauge a { color: var(--muted); }
 
 .theme-toggle { position: fixed; top: 12px; right: 12px; z-index: 6; font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--paper); background: var(--ink-2); border: 1px solid var(--rule); border-radius: 999px; padding: .35rem .8rem; cursor: pointer; box-shadow: var(--shadow); }
-@media (max-width: 719px) { .theme-toggle { top: auto; bottom: 12px; } }
+/* Phones: the toggle is a small icon at the right end of the top bar, so it never floats over content.
+   The label text stays in the button for screen readers; only its visual size goes to zero. */
+@media (max-width: 719px) {
+  .gauge { right: 40px; }
+  .theme-toggle { top: 0; right: 0; width: 40px; height: 35px; padding: 0; border: 0; border-bottom: 1px solid var(--rule); border-left: 1px solid var(--rule);
+    border-radius: 0; box-shadow: none; font-size: 0; letter-spacing: 0; background: color-mix(in srgb, var(--ink) 92%, transparent); display: grid; place-items: center; }
+  .theme-toggle::before { content: "◐"; font-size: 16px; line-height: 1; color: var(--paper); }
+}
 
 /* ---------- About: the introduction before the projects ---------- */
 #about .story { max-width: none; }
@@ -298,6 +305,10 @@ body { background: var(--ink); }
 /* EX90 highlight: the rotatable car beside the story */
 #volvo-ex90 { margin-top: 4vh; }
 .car-stage { height: min(56vh, 520px); }
+/* Phones: a still of the car until the visitor asks for the 3D one */
+.pts-stage.panel.car-poster { background-color: #0b0d10; background-position: center 40%; background-size: contain; background-repeat: no-repeat; display: grid; place-items: end center; padding-bottom: 1.2rem; } /* contain: the tall phone frame shows the whole wide picture */
+.car-load { font-size: .8rem; letter-spacing: .06em; color: #fff; background: var(--signal); border: 0; border-radius: 999px; padding: .7rem 1.2rem; cursor: pointer; box-shadow: 0 6px 20px rgb(0 0 0 / .35); }
+.car-load span { opacity: .8; }
 @media (min-width: 1100px) {
   #volvo-ex90 { display: grid; grid-template-columns: 1.1fr 1fr; grid-template-areas: "head head" "demo story"; gap: 0 2rem; align-items: start; }
   #volvo-ex90 > header { grid-area: head; }

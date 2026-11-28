@@ -15,6 +15,9 @@ export function startLoader(root: Document, registry: Registry): () => void {
     onFail: () => fail(s),
   });
   const slots = new Map<Element, Slot>();
+  // Phones keep fewer WebGL scenes alive at once: mount closer to the screen, unmount sooner after leaving it.
+  // iOS Safari reloads the tab or drops WebGL contexts when several heavy scenes hold memory together.
+  const phone = (window.innerWidth || 1024) < 720;
 
   const fail = (s: Slot) => {
     s.failed = true;
@@ -69,7 +72,7 @@ export function startLoader(root: Document, registry: Registry): () => void {
       const s = slots.get(e.target);
       if (s && e.isIntersecting) { s.near = true; mount(s); }
     }
-  }, { rootMargin: "600px 0px" });
+  }, { rootMargin: phone ? "200px 0px" : "600px 0px" });
   const far = new IntersectionObserver((entries) => {
     for (const e of entries) {
       const s = slots.get(e.target);
@@ -78,7 +81,7 @@ export function startLoader(root: Document, registry: Registry): () => void {
       if (e.isIntersecting) { s.near = true; mount(s); }
       else { s.near = false; unmount(s); }
     }
-  }, { rootMargin: "100% 0px" });
+  }, { rootMargin: phone ? "50% 0px" : "100% 0px" });
 
   for (const host of root.querySelectorAll<HTMLElement>("[data-host]")) {
     slots.set(host, { host, id: host.dataset.host!, near: false, failed: false });
